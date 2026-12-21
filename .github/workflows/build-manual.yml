@@ -13,7 +13,7 @@ jobs:
       - name: Clone omarchy manual source
         run: |
           git clone --depth=1 --filter=blob:none --sparse https://github.com/omacom/omarchy.git omarchy
-          git -C omarchy sparse-checkout set manual
+          git -C omarchy sparse-checkout set manual themes
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
