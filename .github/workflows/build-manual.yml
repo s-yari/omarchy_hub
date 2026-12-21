@@ -1,0 +1,54 @@
+name: Build Omarchy Manual Bundle
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout omarchy-site
+        uses: actions/checkout@v4
+        with:
+          path: omarchy-site
+
+      - name: Clone omarchy manual source
+        run: |
+          git clone --depth=1 --filter=blob:none --sparse https://github.com/omacom/omarchy.git omarchy
+          git -C omarchy sparse-checkout set manual
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: omarchy-site/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Build static manual
+        working-directory: omarchy-site
+        run: |
+          npm ci
+          bin/build-manual ../omarchy/manual
+          npm run build
+
+      - name: Package offline bundle
+        run: |
+          mkdir -p bundle
+          cp -r omarchy-site/dist/client/manual bundle/
+          for dir in _astro assets; do
+            if [ -d "omarchy-site/dist/client/$dir" ]; then
+              cp -r "omarchy-site/dist/client/$dir" bundle/
+            fi
+          done
+          (cd bundle && zip -qr ../omarchy-manual-offline.zip .)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: omarchy-manual-offline
+          path: omarchy-manual-offline.zip
